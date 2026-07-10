@@ -1,0 +1,115 @@
+<div style="background:linear-gradient(0deg,#97C459,#C0DD97);border-radius:16px;padding:20px;max-width:460px;margin:0 auto">
+  <div style="display:flex;justify-content:center;gap:16px;margin-bottom:16px">
+    <div style="background:#ffffff;border-radius:10px;padding:10px 22px;text-align:center;min-width:90px">
+      <p style="font-size:12px;color:#5F5E5A;margin:0 0 2px">Score</p>
+      <p id="score" style="font-size:26px;font-weight:500;margin:0;color:#27500A">0</p>
+    </div>
+    <div style="background:#ffffff;border-radius:10px;padding:10px 22px;text-align:center;min-width:90px">
+      <p style="font-size:12px;color:#5F5E5A;margin:0 0 2px">Time</p>
+      <p id="time" style="font-size:26px;font-weight:500;margin:0;color:#993C1D">30</p>
+    </div>
+  </div>
+
+  <div id="board" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+  </div>
+
+  <div style="text-align:center;margin-top:18px">
+    <button id="startBtn" style="background:#D85A30;color:#fff;border:none;font-weight:500;padding:10px 26px;border-radius:8px;cursor:pointer;font-size:15px">Start game</button>
+  </div>
+
+  <div id="finalMsg" style="text-align:center;margin-top:14px;font-size:18px;font-weight:500;color:#4A1B0C;display:none"></div>
+</div>
+
+<script>
+(function(){
+  const dirtColors = ['#B4966B','#A8895E','#C2A57A','#AE9269','#B9A176','#A4885E','#C6AC7F','#AC8F63','#B2966A'];
+  const board = document.getElementById('board');
+  const holes = [];
+  for (let i=0;i<9;i++){
+    const hole = document.createElement('div');
+    hole.style.cssText = 'aspect-ratio:1;background:' + dirtColors[i] + ';border-radius:50%;position:relative;overflow:hidden;box-shadow:inset 0 4px 8px rgba(0,0,0,0.3)';
+    const mole = document.createElement('div');
+    mole.style.cssText = 'position:absolute;left:15%;width:70%;height:70%;bottom:-100%;background:#3B9E1F;border-radius:50%;transition:bottom 0.12s ease-out;cursor:pointer;border:3px solid #27500A;box-sizing:border-box';
+    mole.dataset.up = '0';
+    mole.addEventListener('click', function(){ whack(i); });
+    hole.appendChild(mole);
+    board.appendChild(hole);
+    holes.push(mole);
+  }
+
+  let score = 0, timeLeft = 30, gameActive = false, activeMole = null;
+  let moleTimeoutId = null, countdownIntervalId = null;
+  const scoreEl = document.getElementById('score');
+  const timeEl = document.getElementById('time');
+  const startBtn = document.getElementById('startBtn');
+  const finalMsg = document.getElementById('finalMsg');
+
+  function whack(i){
+    if (!gameActive) return;
+    const mole = holes[i];
+    if (mole.dataset.up === '1'){
+      score += 1;
+      scoreEl.textContent = String(score);
+      mole.dataset.up = '0';
+      mole.style.bottom = '-100%';
+      if (activeMole === i) activeMole = null;
+    }
+  }
+
+  function hideActive(){
+    if (activeMole !== null){
+      holes[activeMole].dataset.up = '0';
+      holes[activeMole].style.bottom = '-100%';
+      activeMole = null;
+    }
+  }
+
+  function popMole(){
+    if (!gameActive) return;
+    hideActive();
+    const i = Math.floor(Math.random()*9);
+    activeMole = i;
+    holes[i].dataset.up = '1';
+    holes[i].style.bottom = '0%';
+    const upTime = Math.max(500, 1100 - score*15);
+    moleTimeoutId = setTimeout(function(){
+      hideActive();
+      popMole();
+    }, upTime);
+  }
+
+  function tick(){
+    timeLeft -= 1;
+    timeEl.textContent = String(timeLeft);
+    if (timeLeft <= 0){
+      endGame();
+    }
+  }
+
+  function startGame(){
+    score = 0; timeLeft = 30; gameActive = true; activeMole = null;
+    scoreEl.textContent = '0';
+    timeEl.textContent = '30';
+    finalMsg.style.display = 'none';
+    startBtn.textContent = 'Playing...';
+    startBtn.disabled = true;
+    clearTimeout(moleTimeoutId);
+    clearInterval(countdownIntervalId);
+    popMole();
+    countdownIntervalId = setInterval(tick, 1000);
+  }
+
+  function endGame(){
+    gameActive = false;
+    clearTimeout(moleTimeoutId);
+    clearInterval(countdownIntervalId);
+    hideActive();
+    startBtn.textContent = 'Play again';
+    startBtn.disabled = false;
+    finalMsg.style.display = 'block';
+    finalMsg.textContent = 'Final score: ' + score;
+  }
+
+  startBtn.addEventListener('click', startGame);
+})();
+</script>
